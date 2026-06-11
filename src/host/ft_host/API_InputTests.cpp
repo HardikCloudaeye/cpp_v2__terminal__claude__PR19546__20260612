@@ -94,7 +94,7 @@ void InputTests::TestGetMouseButtonsValid()
     }
     else
     {
-        dwButtonsExpected = 3;
+        dwButtonsExpected = Microsoft::Console::Interactivity::OneCore::SystemConfigurationProvider::s_DefaultNumberOfMouseButtons;
     }
 
     VERIFY_ARE_EQUAL(dwButtonsExpected, nMouseButtons);

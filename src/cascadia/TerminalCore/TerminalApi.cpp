@@ -249,7 +249,7 @@ void Terminal::UseAlternateScreenBuffer(const TextAttribute& attrs)
         auto& tgtCursor = _altBuffer->GetCursor();
         tgtCursor.SetStyle(myCursor.GetSize(), myCursor.GetType());
         tgtCursor.SetIsVisible(myCursor.IsVisible());
-        tgtCursor.SetIsBlinking(myCursor.IsBlinking());
+        tgtCursor.SetBlinkingAllowed(myCursor.IsBlinkingAllowed());
 
         // The new position should match the viewport-relative position of the main buffer.
         auto tgtCursorPos = myCursor.GetPosition();
@@ -307,7 +307,7 @@ void Terminal::UseMainScreenBuffer()
 
         mainCursor.SetStyle(altCursor.GetSize(), altCursor.GetType());
         mainCursor.SetIsVisible(altCursor.IsVisible());
-        mainCursor.SetIsBlinking(altCursor.IsBlinking());
+        mainCursor.SetBlinkingAllowed(altCursor.IsBlinkingAllowed());
 
         auto tgtCursorPos = altCursor.GetPosition();
         tgtCursorPos.y += _mutableViewport.Top();
@@ -359,7 +359,7 @@ void Terminal::SearchMissingCommand(const std::wstring_view command)
 {
     if (_pfnSearchMissingCommand)
     {
-        const auto bufferRow = _activeBuffer().GetCursor().GetPosition().y;
+        const auto bufferRow = GetCursorPosition().y;
         _pfnSearchMissingCommand(command, bufferRow);
     }
 }

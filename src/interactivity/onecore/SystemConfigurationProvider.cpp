@@ -9,12 +9,12 @@ using namespace Microsoft::Console::Interactivity::OneCore;
 
 UINT SystemConfigurationProvider::GetCaretBlinkTime() noexcept
 {
-    return 530; // milliseconds
+    return s_DefaultCaretBlinkTime;
 }
 
 bool SystemConfigurationProvider::IsCaretBlinkingEnabled() noexcept
 {
-    return true;
+    return s_DefaultIsCaretBlinkingEnabled;
 }
 
 int SystemConfigurationProvider::GetNumberOfMouseButtons() noexcept
@@ -25,23 +25,23 @@ int SystemConfigurationProvider::GetNumberOfMouseButtons() noexcept
     }
     else
     {
-        return 3;
+        return s_DefaultNumberOfMouseButtons;
     }
 }
 
 ULONG SystemConfigurationProvider::GetCursorWidth() noexcept
 {
-    return 1;
+    return s_DefaultCursorWidth;
 }
 
 ULONG SystemConfigurationProvider::GetNumberOfWheelScrollLines() noexcept
 {
-    return 3;
+    return s_DefaultNumberOfWheelScrollLines;
 }
 
 ULONG SystemConfigurationProvider::GetNumberOfWheelScrollCharacters() noexcept
 {
-    return 3;
+    return s_DefaultNumberOfWheelScrollCharacters;
 }
 
 void SystemConfigurationProvider::GetSettingsFromLink(

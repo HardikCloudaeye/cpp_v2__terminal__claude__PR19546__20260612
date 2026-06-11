@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "Terminal.hpp"
+#include <DefaultSettings.h>
 
 using namespace Microsoft::Terminal::Core;
 using namespace Microsoft::Console::Types;
@@ -38,17 +39,22 @@ void Terminal::SetFontInfo(const FontInfo& fontInfo)
     _fontInfo = fontInfo;
 }
 
-TimerDuration Terminal::GetBlinkInterval() noexcept
+til::point Terminal::GetCursorPosition() const noexcept
 {
-    if (!_cursorBlinkInterval)
-    {
-        const auto enabled = GetSystemMetrics(SM_CARETBLINKINGENABLED);
-        const auto interval = GetCaretBlinkTime();
-        // >10s --> no blinking. The limit is arbitrary, because technically the valid range
-        // on Windows is 200-1200ms. GetCaretBlinkTime() returns INFINITE for no blinking, 0 for errors.
-        _cursorBlinkInterval = enabled && interval <= 10000 ? std ::chrono::milliseconds(interval) : TimerDuration::max();
-    }
-    return *_cursorBlinkInterval;
+    const auto& cursor = _activeBuffer().GetCursor();
+    return cursor.GetPosition();
+}
+
+bool Terminal::IsCursorVisible() const noexcept
+{
+    const auto& cursor = _activeBuffer().GetCursor();
+    return cursor.IsVisible();
+}
+
+bool Terminal::IsCursorOn() const noexcept
+{
+    const auto& cursor = _activeBuffer().GetCursor();
+    return cursor.IsOn();
 }
 
 ULONG Terminal::GetCursorPixelWidth() const noexcept
@@ -56,17 +62,34 @@ ULONG Terminal::GetCursorPixelWidth() const noexcept
     return 1;
 }
 
-bool Terminal::IsGridLineDrawingAllowed() noexcept
+ULONG Terminal::GetCursorHeight() const noexcept
+{
+    return _activeBuffer().GetCursor().GetSize();
+}
+
+CursorType Terminal::GetCursorStyle() const noexcept
+{
+    return _activeBuffer().GetCursor().GetType();
+}
+
+bool Terminal::IsCursorDoubleWidth() const
+{
+    const auto& buffer = _activeBuffer();
+    const auto position = buffer.GetCursor().GetPosition();
+    return buffer.GetRowByOffset(position.y).DbcsAttrAt(position.x) != DbcsAttribute::Single;
+}
+
+const bool Terminal::IsGridLineDrawingAllowed() noexcept
 {
     return true;
 }
 
-std::wstring Microsoft::Terminal::Core::Terminal::GetHyperlinkUri(uint16_t id) const
+const std::wstring Microsoft::Terminal::Core::Terminal::GetHyperlinkUri(uint16_t id) const
 {
     return _activeBuffer().GetHyperlinkUriFromId(id);
 }
 
-std::wstring Microsoft::Terminal::Core::Terminal::GetHyperlinkCustomId(uint16_t id) const
+const std::wstring Microsoft::Terminal::Core::Terminal::GetHyperlinkCustomId(uint16_t id) const
 {
     return _activeBuffer().GetCustomIdFromId(id);
 }
@@ -77,7 +100,7 @@ std::wstring Microsoft::Terminal::Core::Terminal::GetHyperlinkCustomId(uint16_t 
 // - The location
 // Return value:
 // - The pattern IDs of the location
-std::vector<size_t> Terminal::GetPatternId(const til::point location) const
+const std::vector<size_t> Terminal::GetPatternId(const til::point location) const
 {
     _assertLocked();
 
@@ -195,7 +218,7 @@ void Terminal::SelectNewRegion(const til::point coordStart, const til::point coo
     _activeBuffer().TriggerSelection();
 }
 
-std::wstring_view Terminal::GetConsoleTitle() const noexcept
+const std::wstring_view Terminal::GetConsoleTitle() const noexcept
 {
     _assertLocked();
     if (_title.has_value())
@@ -223,7 +246,7 @@ void Terminal::UnlockConsole() noexcept
     _readWriteLock.unlock();
 }
 
-bool Terminal::IsUiaDataInitialized() const noexcept
+const bool Terminal::IsUiaDataInitialized() const noexcept
 {
     // GH#11135: Windows Terminal needs to create and return an automation peer
     // when a screen reader requests it. However, the terminal might not be fully

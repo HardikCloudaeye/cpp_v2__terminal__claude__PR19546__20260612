@@ -495,7 +495,6 @@ DSBUFFERDESC
 DSBVOLUME
 dsm
 dsound
-DSRCPR
 DSSCL
 DSwap
 DTo
@@ -1139,6 +1138,7 @@ NOYIELD
 NOZORDER
 NPFS
 nrcs
+NRNW
 NSTATUS
 ntapi
 ntdef
@@ -1760,7 +1760,6 @@ UINTs
 uld
 uldash
 uldb
-ULONGLONG
 ulwave
 Unadvise
 unattend

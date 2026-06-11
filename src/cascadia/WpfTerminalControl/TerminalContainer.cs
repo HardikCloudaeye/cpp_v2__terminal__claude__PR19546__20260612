@@ -24,6 +24,7 @@ namespace Microsoft.Terminal.Wpf
         private ITerminalConnection connection;
         private IntPtr hwnd;
         private IntPtr terminal;
+        private DispatcherTimer blinkTimer;
         private NativeMethods.ScrollCallback scrollCallback;
         private NativeMethods.WriteCallback writeCallback;
 
@@ -35,6 +36,23 @@ namespace Microsoft.Terminal.Wpf
             this.MessageHook += this.TerminalContainer_MessageHook;
             this.GotFocus += this.TerminalContainer_GotFocus;
             this.Focusable = true;
+
+            var blinkTime = NativeMethods.GetCaretBlinkTime();
+
+            if (blinkTime == uint.MaxValue)
+            {
+                return;
+            }
+
+            this.blinkTimer = new DispatcherTimer();
+            this.blinkTimer.Interval = TimeSpan.FromMilliseconds(blinkTime);
+            this.blinkTimer.Tick += (_, __) =>
+            {
+                if (this.terminal != IntPtr.Zero)
+                {
+                    NativeMethods.TerminalBlinkCursor(this.terminal);
+                }
+            };
         }
 
         /// <summary>
@@ -296,6 +314,15 @@ namespace Microsoft.Terminal.Wpf
                 NativeMethods.TerminalDpiChanged(this.terminal, (int)dpiScale.PixelsPerInchX);
             }
 
+            if (NativeMethods.GetFocus() == this.hwnd)
+            {
+                this.blinkTimer?.Start();
+            }
+            else
+            {
+                NativeMethods.TerminalSetCursorVisible(this.terminal, false);
+            }
+
             return new HandleRef(this, this.hwnd);
         }
 
@@ -333,10 +360,13 @@ namespace Microsoft.Terminal.Wpf
                 switch ((NativeMethods.WindowMessage)msg)
                 {
                     case NativeMethods.WindowMessage.WM_SETFOCUS:
-                        NativeMethods.TerminalSetFocused(this.terminal, true);
+                        NativeMethods.TerminalSetFocus(this.terminal);
+                        this.blinkTimer?.Start();
                         break;
                     case NativeMethods.WindowMessage.WM_KILLFOCUS:
-                        NativeMethods.TerminalSetFocused(this.terminal, false);
+                        NativeMethods.TerminalKillFocus(this.terminal);
+                        this.blinkTimer?.Stop();
+                        NativeMethods.TerminalSetCursorVisible(this.terminal, false);
                         break;
                     case NativeMethods.WindowMessage.WM_MOUSEACTIVATE:
                         this.Focus();
@@ -345,8 +375,12 @@ namespace Microsoft.Terminal.Wpf
                     case NativeMethods.WindowMessage.WM_SYSKEYDOWN: // fallthrough
                     case NativeMethods.WindowMessage.WM_KEYDOWN:
                         {
+                            // WM_KEYDOWN lParam layout documentation: https://docs.microsoft.com/en-us/windows/win32/inputdev/wm-keydown
+                            NativeMethods.TerminalSetCursorVisible(this.terminal, true);
+
                             UnpackKeyMessage(wParam, lParam, out ushort vkey, out ushort scanCode, out ushort flags);
                             NativeMethods.TerminalSendKeyEvent(this.terminal, vkey, scanCode, flags, true);
+                            this.blinkTimer?.Start();
                             break;
                         }
 

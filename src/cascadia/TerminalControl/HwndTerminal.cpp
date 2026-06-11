@@ -63,7 +63,7 @@ RECT HwndTerminal::TsfDataProvider::GetCursorPosition()
     til::size fontSize;
     {
         const auto lock = _terminal->_terminal->LockForReading();
-        cursorPos = _terminal->_terminal->GetTextBuffer().GetCursor().GetPosition(); // measured in terminal cells
+        cursorPos = _terminal->_terminal->GetCursorPosition(); // measured in terminal cells
         fontSize = _terminal->_actualFont.GetSize(); // measured in pixels, not DIP
     }
     POINT ptSuggestion = {
@@ -706,6 +706,15 @@ void HwndTerminal::_ClearSelection()
     _renderer->TriggerSelection();
 }
 
+void _stdcall TerminalClearSelection(void* terminal)
+try
+{
+    const auto publicTerminal = static_cast<HwndTerminal*>(terminal);
+    const auto lock = publicTerminal->_terminal->LockForWriting();
+    publicTerminal->_ClearSelection();
+}
+CATCH_LOG()
+
 bool _stdcall TerminalIsSelectionActive(void* terminal)
 try
 {
@@ -977,52 +986,60 @@ void _stdcall TerminalSetTheme(void* terminal, TerminalTheme theme, LPCWSTR font
     publicTerminal->Refresh(windowSize, &dimensions);
 }
 
-void __stdcall TerminalSetFocused(void* terminal, bool focused)
+void _stdcall TerminalBlinkCursor(void* terminal)
+try
 {
-    const auto publicTerminal = static_cast<HwndTerminal*>(terminal);
-    publicTerminal->_setFocused(focused);
-}
-
-void HwndTerminal::_setFocused(bool focused) noexcept
-{
-    if (_focused == focused)
+    const auto publicTerminal = static_cast<const HwndTerminal*>(terminal);
+    if (!publicTerminal || !publicTerminal->_terminal)
     {
         return;
     }
 
-    TerminalInput::OutputType out;
+    const auto lock = publicTerminal->_terminal->LockForWriting();
+    publicTerminal->_terminal->BlinkCursor();
+}
+CATCH_LOG()
+
+void _stdcall TerminalSetCursorVisible(void* terminal, const bool visible)
+try
+{
+    const auto publicTerminal = static_cast<const HwndTerminal*>(terminal);
+    if (!publicTerminal || !publicTerminal->_terminal)
     {
-        const auto lock = _terminal->LockForWriting();
-
-        _focused = focused;
-
-        if (focused)
-        {
-            if (!_tsfHandle)
-            {
-                _tsfHandle = Microsoft::Console::TSF::Handle::Create();
-                _tsfHandle.AssociateFocus(&_tsfDataProvider);
-            }
-
-            if (const auto uiaEngine = _uiaEngine.get())
-            {
-                LOG_IF_FAILED(uiaEngine->Enable());
-            }
-        }
-        else
-        {
-            if (const auto uiaEngine = _uiaEngine.get())
-            {
-                LOG_IF_FAILED(uiaEngine->Disable());
-            }
-        }
-
-        _renderer->AllowCursorVisibility(Microsoft::Console::Render::InhibitionSource::Host, focused);
-        out = _terminal->FocusChanged(focused);
+        return;
     }
-    if (out)
+    const auto lock = publicTerminal->_terminal->LockForWriting();
+    publicTerminal->_terminal->SetCursorOn(visible);
+}
+CATCH_LOG()
+
+void __stdcall TerminalSetFocus(void* terminal)
+{
+    const auto publicTerminal = static_cast<HwndTerminal*>(terminal);
+    publicTerminal->_focused = true;
+    if (auto uiaEngine = publicTerminal->_uiaEngine.get())
     {
-        _WriteTextToConnection(*out);
+        LOG_IF_FAILED(uiaEngine->Enable());
+    }
+    publicTerminal->_FocusTSF();
+}
+
+void HwndTerminal::_FocusTSF() noexcept
+{
+    if (!_tsfHandle)
+    {
+        _tsfHandle = Microsoft::Console::TSF::Handle::Create();
+        _tsfHandle.AssociateFocus(&_tsfDataProvider);
+    }
+}
+
+void __stdcall TerminalKillFocus(void* terminal)
+{
+    const auto publicTerminal = static_cast<HwndTerminal*>(terminal);
+    publicTerminal->_focused = false;
+    if (auto uiaEngine = publicTerminal->_uiaEngine.get())
+    {
+        LOG_IF_FAILED(uiaEngine->Disable());
     }
 }
 

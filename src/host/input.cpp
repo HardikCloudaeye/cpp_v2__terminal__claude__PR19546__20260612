@@ -170,12 +170,7 @@ void HandleGenericKeyEvent(INPUT_RECORD event, const bool generateBreak)
 
         if (gci.HasActiveOutputBuffer())
         {
-            auto& buffer = gci.GetActiveOutputBuffer();
-
-            if (WI_IsFlagSet(buffer.OutputMode, ENABLE_VIRTUAL_TERMINAL_PROCESSING))
-            {
-                buffer.SnapOnInput(keyEvent.wVirtualKeyCode);
-            }
+            gci.GetActiveOutputBuffer().SnapOnInput(keyEvent.wVirtualKeyCode);
         }
     }
 }
